@@ -1,0 +1,364 @@
+/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file           : main.c
+  * @brief          : Main program body
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2024 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Includes ------------------------------------------------------------------*/
+#include "main.h"
+#include "adc.h"
+#include "i2c.h"
+#include "spi.h"
+#include "tim.h"
+#include "usart.h"
+#include "gpio.h"
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+#include "smg_bsp.h"
+#include "OLED.h"
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN PTD */
+
+/* USER CODE END PTD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN PD */
+
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
+
+/* USER CODE BEGIN PV */
+
+/* USER CODE END PV */
+
+/* Private function prototypes -----------------------------------------------*/
+void SystemClock_Config(void);
+/* USER CODE BEGIN PFP */
+void SMG_Display_Task(void);
+void Key_Task(void);
+void Data_Task(void);
+void Logic_Task(void);
+/* USER CODE END PFP */
+
+/* Private user code ---------------------------------------------------------*/
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+/**
+  * @brief  The application entry point.
+  * @retval int
+  */
+int main(void)
+{
+
+  /* USER CODE BEGIN 1 */
+
+  /* USER CODE END 1 */
+
+  /* MCU Configuration--------------------------------------------------------*/
+
+  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
+  HAL_Init();
+
+  /* USER CODE BEGIN Init */
+
+  /* USER CODE END Init */
+
+  /* Configure the system clock */
+  SystemClock_Config();
+
+  /* USER CODE BEGIN SysInit */
+
+  /* USER CODE END SysInit */
+
+  /* Initialize all configured peripherals */
+  MX_GPIO_Init();
+  MX_ADC1_Init();
+  MX_I2C1_Init();
+  MX_I2C2_Init();
+  MX_SPI1_Init();
+  MX_TIM1_Init();
+  MX_TIM2_Init();
+  MX_TIM3_Init();
+  MX_USART1_UART_Init();
+  /* USER CODE BEGIN 2 */
+	OLED_Init();
+  /* USER CODE END 2 */
+
+  /* Infinite loop */
+  /* USER CODE BEGIN WHILE */
+  while (1)
+  {
+	SMG_Display_Task();
+	Key_Task();
+	Data_Task();
+	Logic_Task();
+	//第一行居中显示：赣南医学院
+	OLED_Clear();
+	OLED_ShowCHinese(25,    0, 0,REVERSE);
+	OLED_ShowCHinese(16+25, 0, 1,REVERSE);
+	OLED_ShowCHinese(32+25, 0, 2,REVERSE);
+	OLED_ShowCHinese(48+25, 0, 3,REVERSE);
+	OLED_ShowCHinese(64+25, 0, 4,REVERSE); 
+	//	OLED_ShowString(0 ,0 ,"Hello World!", 16 , 0);
+	//第4行显示日期
+	OLED_printf(16,6,1, "Hello");
+	OLED_printf(64,6,0, "World!");	
+	HAL_Delay(1000);
+	OLED_Clear();
+	OLED_ShowPicture(BMP1);
+	HAL_Delay(1000);
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+  }
+  /* USER CODE END 3 */
+}
+
+/**
+  * @brief System Clock Configuration
+  * @retval None
+  */
+void SystemClock_Config(void)
+{
+  RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+  RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+  RCC_PeriphCLKInitTypeDef PeriphClkInit = {0};
+
+  /** Initializes the RCC Oscillators according to the specified parameters
+  * in the RCC_OscInitTypeDef structure.
+  */
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+  RCC_OscInitStruct.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
+  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+  RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL9;
+  if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Initializes the CPU, AHB and APB buses clocks
+  */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_ADC;
+  PeriphClkInit.AdcClockSelection = RCC_ADCPCLK2_DIV6;
+  if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
+
+/* USER CODE BEGIN 4 */
+/*********************************************************************
+*                         变量定义
+***********************************************************************/
+
+
+/*********************************************************************
+*                         函数定义
+**********************************************************************
+* 函 数 名    : KeyEvent_TypeDef KeyScan(void)
+* 函数功能    : 检测独立按键是否按下，按下则返回对应键值。每2ms执行一次。
+* 输    入    : void
+* 输    出    : KEY_UNPRESS：未有按键按下
+				KEY0_PRESS:K0按下
+				KEY1_PRESS:K1按下
+				KEY2_PRESS:K2按下
+				KEY3_PRESS:Kup按下
+*/
+KeyStateTypeDef KeyScan(void)
+{
+    //lock用作按键锁，0为打开，1为关闭；第一次进入函数时被定义在静态存储区，
+    //不随函数执行完成释放
+    static uint8_t key0_value = 0xFF;
+    static uint8_t key1_value = 0xFF;
+    static uint8_t key2_value = 0xFF;
+    static uint8_t keyup_value = 0x00;
+    static uint8_t lock = 0;
+    
+    //2ms读取一次,读取前左移，将新读取的状态放在最低位，0为按下，1为抬起
+    //连续8次都读取到按键按下，keyx_value值变为0x00时方才触发按下事件
+    key0_value <<= 1;
+    key0_value |= KEY0;
+    key1_value <<= 1;
+    key1_value |= KEY1;
+    key2_value <<= 1;    
+    key2_value |= KEY2;
+    keyup_value <<= 1;
+    keyup_value |= WK_UP;
+    
+    if((!key0_value||!key1_value||!key2_value||(keyup_value==0xff))&&lock==0)    //如果任意一个按键触发且按键未上锁
+    {
+        lock = 1;                //上锁，并返回相应键值
+        if(!key0_value)
+            return KEY0_PRESS;
+        else if(!key1_value)
+            return KEY1_PRESS;
+        else if(!key2_value)
+            return KEY2_PRESS;
+        else if(keyup_value==0xff)
+            return WKUP_PRESS;
+    }
+    else if(key0_value && key1_value && key2_value && (keyup_value!=0xff) && (lock))            //如果已上锁且所有按键都不触发（触发按键已抬起）
+    {
+        lock = 0;                                                    
+    }
+    else{  }
+    return NONE_PRESS;  
+}
+
+
+/**********************************************************************
+* 函 数 名    : void SMG_Display_Task(void)
+* 函数功能    : 数码管显示任务
+* 输    入    : void
+* 输    出    : void
+*/
+void SMG_Display_Task(void)
+{
+	static uint32_t Display_Tick;
+	
+	if((uwTick - Display_Tick) > 500)
+	{	
+		Display_Tick = uwTick;		
+		//sprintf(Dsp_Bit, "%02u .%02u .%02u", (uint)Hour, (uint)Min, (uint)Sec);
+	}
+	Seg_Tran();
+}
+
+/**********************************************************************
+* 函 数 名    : void Key_Task(void)
+* 函数功能    : 根据检测的键值进行按键响应
+* 输    入    : void
+* 输    出    : void
+*/
+void Key_Task(void)
+{
+	static uint32_t 	Key_Tick;
+	//DS0周期翻转
+	if((uwTick - Key_Tick) > 2)
+	{	
+		switch (KeyScan())
+		{
+//			case NONE_PRESS://空值，不做相应
+//				break;
+			case KEY0_PRESS:
+				
+				break;
+			case KEY1_PRESS:
+				
+				break;
+			case KEY2_PRESS:
+				
+				break;
+			case WKUP_PRESS:
+				
+				break;
+			default:
+				break;
+		}
+	}		
+}
+
+/**********************************************************************
+* 函 数 名    : void SMG_Display_Task(void)
+* 函数功能    : 数码管显示任务
+* 输    入    : void
+* 输    出    : void
+*/
+void Data_Task(void)
+{
+	static uint32_t Data_Tick;
+	
+	if((uwTick - Data_Tick) > 1000)
+	{	
+		Data_Tick = uwTick;
+
+	}
+}
+
+/**********************************************************************
+* 函 数 名    : void SMG_Display_Task(void)
+* 函数功能    : 数码管显示任务
+* 输    入    : void
+* 输    出    : void
+*/
+void Logic_Task(void)
+{
+	static uint32_t Logic_Tick;
+	
+	if((uwTick - Logic_Tick) > 1000)
+	{	
+		Logic_Tick = uwTick;
+
+	}
+}
+
+/* USER CODE END 4 */
+
+/**
+  * @brief  This function is executed in case of error occurrence.
+  * @retval None
+  */
+void Error_Handler(void)
+{
+  /* USER CODE BEGIN Error_Handler_Debug */
+  /* User can add his own implementation to report the HAL error return state */
+  __disable_irq();
+  while (1)
+  {
+  }
+  /* USER CODE END Error_Handler_Debug */
+}
+
+#ifdef  USE_FULL_ASSERT
+/**
+  * @brief  Reports the name of the source file and the source line number
+  *         where the assert_param error has occurred.
+  * @param  file: pointer to the source file name
+  * @param  line: assert_param error line source number
+  * @retval None
+  */
+void assert_failed(uint8_t *file, uint32_t line)
+{
+  /* USER CODE BEGIN 6 */
+  /* User can add his own implementation to report the file name and line number,
+     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
+  /* USER CODE END 6 */
+}
+#endif /* USE_FULL_ASSERT */
